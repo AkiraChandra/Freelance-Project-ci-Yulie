@@ -220,6 +220,8 @@ class OrderContainerParityTest extends TestCase
         $groups = $edit->viewData('existingGroups');
         $this->assertCount(2, $groups);
         $this->assertSame('OLD-ONE', $groups[0]['containers'][0]['number']);
+        $this->assertSame('2026-01-02', $groups[0]['containers'][0]['release_date']);
+        $this->assertSame('2026-01-10', $groups[0]['containers'][0]['return_date']);
 
         $groups = $this->containerGroupsPayload();
         $groups[0]['containers'][0]['number'] = 'OLD-ONE';
@@ -236,7 +238,12 @@ class OrderContainerParityTest extends TestCase
             'groups' => $groups,
         ]);
 
-        $response = $this->patch(route('export-orders.update', $order->exportOrder), $request);
+        $this->patch(route('export-orders.update', $order->exportOrder), $request)
+            ->assertSessionHasErrors('groups.0.containers.0.return_date');
+
+        $response = $this->patch(route('export-orders.update', $order->exportOrder), $request + [
+            'detention_deadline' => '2026-01-02',
+        ]);
 
         $response->assertRedirect(route('orders.index'));
         $this->assertDatabaseHas('order_containers', [
@@ -247,6 +254,7 @@ class OrderContainerParityTest extends TestCase
         $this->assertDatabaseHas('order_containers', ['id' => $second->id]);
         $this->assertSame(4, OrderContainer::where('order_id', $order->id)->where('order_type', 'export')->count());
         $this->assertDatabaseHas('export_orders', ['id' => $order->exportOrder->id, 'product_name' => 'Edited product']);
+        $this->get(route('orders.index'))->assertOk()->assertSee('1 kontainer telat')->assertSee('OLD-ONE: 8 hari');
     }
 
     public function test_update_rejects_foreign_order_container_id(): void

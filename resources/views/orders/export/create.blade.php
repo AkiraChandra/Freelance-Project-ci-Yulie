@@ -75,10 +75,10 @@
             <div class="relative" x-init="init()">
                 <!-- Background Line Track & Animated Fill -->
                 <div class="hidden sm:block order-progress-track">
-                    <div class="order-progress-fill" :style="'width: ' + ((currentStep - 1) / 4 * 100) + '%;'"></div>
+                    <div class="order-progress-fill" :style="'width: ' + ((currentStep - 1) / 3 * 100) + '%;'"></div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-4 relative z-10">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 relative z-10">
                     <!-- Step 1 -->
                     <button type="button" @click="scrollToStep(1)"
                         :class="{
@@ -133,6 +133,7 @@
                         </div>
                     </button>
 
+
                     <!-- Step 4 -->
                     <button type="button" @click="scrollToStep(4)"
                         :class="{
@@ -142,25 +143,7 @@
                         }"
                         class="order-progress-step flex items-center gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition-all">
                         <div class="size-8 rounded-lg order-step-number bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-xs transition-colors">
-                            <span x-show="currentStep <= 4">4</span>
-                            <span x-show="currentStep > 4" class="material-symbols-outlined text-sm">check</span>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-xs font-bold order-step-title text-slate-800 truncate">Tanggal Penting</p>
-                            <p class="text-[11px] order-step-copy text-slate-400 font-medium truncate">Stuffing & Gate In Port</p>
-                        </div>
-                    </button>
-
-                    <!-- Step 5 -->
-                    <button type="button" @click="scrollToStep(5)"
-                        :class="{
-                            'is-current': currentStep === 5,
-                            'is-done': currentStep > 5,
-                            'bg-slate-50 border-slate-100': currentStep < 5
-                        }"
-                        class="order-progress-step flex items-center gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition-all col-span-2 sm:col-span-1">
-                        <div class="size-8 rounded-lg order-step-number bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-xs transition-colors">
-                            <span>5</span>
+                            <span>4</span>
                         </div>
                         <div class="min-w-0">
                             <p class="text-xs font-bold order-step-title text-slate-800 truncate">Status & Catatan</p>
@@ -416,80 +399,15 @@
                 <x-container-input :order="null" :existingGroups="[]" :vendors="$vendors" :orderId="null" :availableCombineContainers="$availableCombineContainers" orderType="export" />
             </div>
 
-            <!-- ==================== CARD 4: TANGGAL PENTING ==================== -->
+            <!-- ==================== CARD 4: STATUS & CATATAN ==================== -->
             <section id="section-step-4" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-                    <div class="flex items-center gap-3">
-                        <div class="size-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700">
-                            <span class="material-symbols-outlined text-xl">event_available</span>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900 tracking-tight">4. Tanggal Penting Ekspor</h3>
-                            <p class="text-xs text-slate-500">Jadwal krusial pergerakan kontainer dari depo, lokasi muat pabrik, hingga dermaga</p>
-                        </div>
-                    </div>
-                    <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                        On Schedule
-                    </span>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
-                        <div class="flex items-start gap-3 mb-3">
-                            <div class="size-8 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center flex-shrink-0">
-                                <span class="material-symbols-outlined text-lg">local_shipping</span>
-                            </div>
-                            <div>
-                                <label for="pickup_date" class="block text-xs font-bold text-slate-900">
-                                    Tgl Pengantaran Box Kosong (Empty Drop) <span class="text-rose-500">*</span>
-                                </label>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                                    Jadwal stuffing & pengantaran box kosong dari depo ke gudang/pabrik shipper.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                                <span class="material-symbols-outlined text-lg">schedule</span>
-                            </div>
-                            <input type="date" name="pickup_date" id="pickup_date" value="{{ old('pickup_date') }}" required
-                                class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all">
-                        </div>
-                    </div>
-
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
-                        <div class="flex items-start gap-3 mb-3">
-                            <div class="size-8 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center flex-shrink-0">
-                                <span class="material-symbols-outlined text-lg">anchor</span>
-                            </div>
-                            <div>
-                                <label for="return_date" class="block text-xs font-bold text-slate-900">
-                                    Tgl Penarikan Keluar (Gate In Port) <span class="text-rose-500">*</span>
-                                </label>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                                    Jadwal penarikan container full menuju CY Pelabuhan Belawan BICT.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                                <span class="material-symbols-outlined text-lg">schedule</span>
-                            </div>
-                            <input type="date" name="return_date" id="return_date" value="{{ old('return_date') }}" required
-                                class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all">
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==================== CARD 5: STATUS & CATATAN ==================== -->
-            <section id="section-step-5" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                     <div class="flex items-center gap-3">
                         <div class="size-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700">
                             <span class="material-symbols-outlined text-xl">notes</span>
                         </div>
                         <div>
-                            <h3 class="text-base font-bold text-slate-900 tracking-tight">5. Status & Catatan Operasional</h3>
+                            <h3 class="text-base font-bold text-slate-900 tracking-tight">4. Status & Catatan Operasional</h3>
                             <p class="text-xs text-slate-500">Inisialisasi status alur kargo serta catatan instruksi khusus untuk tim lapangan & supir</p>
                         </div>
                     </div>
@@ -514,10 +432,6 @@
                             <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
                                 <span class="material-symbols-outlined text-base">expand_more</span>
                             </div>
-                        </div>
-                        <div class="mt-3 p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-emerald-600 text-sm">check_circle</span>
-                            <span class="text-[11px] font-bold text-emerald-800">Status "On Going" akan langsung mengirim SPK ke supir.</span>
                         </div>
                     </div>
 

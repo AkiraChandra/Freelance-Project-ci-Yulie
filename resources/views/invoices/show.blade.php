@@ -58,7 +58,7 @@
                                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">
                                 📋 Cetak Semua Section
                             </a>
-                            @foreach ($invoice->sections as $idx => $section)
+                            @foreach ($invoice->printableSections() as $idx => $section)
                                 <a href="{{ route('invoices.pdf', [$invoice, 'sections' => $idx]) }}" target="_blank"
                                     class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">
                                     📝 Cetak: {{ $section['name'] ?? 'Section '.($idx+1) }}
@@ -142,10 +142,10 @@
             {{-- Sections --}}
             <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 p-6 mb-6">
                 <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">📝 Perincian</h3>
-                @foreach ($invoice->sections as $idx => $section)
+                 @foreach ($invoice->printableSections() as $section)
                     <div class="mb-6 {{ !$loop->last ? 'border-b pb-6' : '' }}">
                         <h4 class="font-bold text-gray-800 mb-3">
-                            {{ \App\Models\Invoice::romanNumeral($idx + 1) }}) {{ $section['name'] ?? '' }}
+                             {{ \App\Models\Invoice::romanNumeral($loop->iteration) }}) {{ $section['name'] ?? '' }}
                         </h4>
                         <table class="w-full text-sm">
                             <tbody>

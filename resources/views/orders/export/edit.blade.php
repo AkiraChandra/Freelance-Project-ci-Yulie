@@ -126,7 +126,7 @@
                         </div>
 
                         <div>
-                            <label for="detention_deadline" class="block text-sm font-bold text-gray-700 mb-1">Detention Deadline</label>
+                            <label for="detention_deadline" class="block text-sm font-bold text-gray-700 mb-1">Detention &amp; Demurrage Free Time</label>
                             <input type="date" name="detention_deadline" id="detention_deadline" value="{{ old('detention_deadline', $exportOrder->detention_deadline?->format('Y-m-d')) }}"
                                 class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
                             <p class="text-xs text-gray-500 mt-1">Batas akhir pengeluaran/pengembalian container</p>
@@ -136,26 +136,6 @@
 
                 {{-- CONTAINER --}}
                 <x-container-input :order="$exportOrder" :existingGroups="$existingGroups" :vendors="$vendors" :orderId="$exportOrder->order_id" :availableCombineContainers="$availableCombineContainers" orderType="export" />
-
-                {{-- TANGGAL PENTING --}}
-                <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-                    <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
-                        <h3 class="font-bold text-gray-900">Tanggal Penting</h3>
-                    </div>
-                    <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <div>
-                            <label for="pickup_date" class="block text-sm font-bold text-gray-700 mb-1">Tgl Pengantaran</label>
-                            <input type="date" name="pickup_date" id="pickup_date" value="{{ old('pickup_date', $exportOrder->pickup_date?->format('Y-m-d')) }}"
-                                class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
-                        </div>
-
-                        <div>
-                            <label for="return_date" class="block text-sm font-bold text-gray-700 mb-1">Tgl Penarikan Keluar</label>
-                            <input type="date" name="return_date" id="return_date" value="{{ old('return_date', $exportOrder->return_date?->format('Y-m-d')) }}"
-                                class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
-                        </div>
-                    </div>
-                </div>
 
                 {{-- STATUS & MASALAH --}}
                 <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">

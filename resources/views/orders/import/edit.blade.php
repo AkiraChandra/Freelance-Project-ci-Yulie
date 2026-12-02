@@ -127,8 +127,8 @@
                         </div>
 
                         <div>
-                            <label for="detention_deadline" class="block text-sm font-bold text-gray-700 mb-1">Detention Deadline</label>
-                            <input type="date" name="detention_deadline" id="detention_deadline" value="{{ old('detention_deadline', $importOrder->detention_deadline?->format('Y-m-d')) }}"
+                            <label for="detention_deadline" class="block text-sm font-bold text-gray-700 mb-1">Detention &amp; Demurrage Free Time</label>
+                            <input type="date" name="detention_deadline" id="detention_deadline" value="{{ old('detention_deadline', ($importOrder->detention_deadline ?? $importOrder->demurrage_date)?->format('Y-m-d')) }}"
                                 class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
                             <p class="text-xs text-gray-500 mt-1">Batas akhir pengeluaran/pengembalian container</p>
                         </div>
@@ -137,32 +137,6 @@
 
                 {{-- CONTAINER --}}
                 <x-container-input :order="$importOrder" :existingGroups="$existingGroups" :vendors="$vendors" :orderId="$importOrder->order_id" :availableCombineContainers="$availableCombineContainers" orderType="import" />
-
-                {{-- TANGGAL PENTING --}}
-                <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-                    <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
-                        <h3 class="font-bold text-gray-900">Tanggal Penting</h3>
-                    </div>
-                    <div class="p-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
-                        <div>
-                            <label for="demurrage_date" class="block text-sm font-bold text-gray-700 mb-1">Tgl Demurrage / Detention</label>
-                            <input type="date" name="demurrage_date" id="demurrage_date" value="{{ old('demurrage_date', $importOrder->demurrage_date?->format('Y-m-d')) }}"
-                                class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
-                        </div>
-
-                        <div>
-                            <label for="release_date" class="block text-sm font-bold text-gray-700 mb-1">Tgl Pengeluaran dari Pelabuhan</label>
-                            <input type="date" name="release_date" id="release_date" value="{{ old('release_date', $importOrder->release_date?->format('Y-m-d')) }}"
-                                class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
-                        </div>
-
-                        <div>
-                            <label for="container_return_date" class="block text-sm font-bold text-gray-700 mb-1">Tgl Pengembalian Container dari Pabrik</label>
-                            <input type="date" name="container_return_date" id="container_return_date" value="{{ old('container_return_date', $importOrder->container_return_date?->format('Y-m-d')) }}"
-                                class="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl bg-white text-gray-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all text-sm">
-                        </div>
-                    </div>
-                </div>
 
                 {{-- STATUS & MASALAH --}}
                 <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">

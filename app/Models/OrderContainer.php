@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Carbon\Carbon;
 
 class OrderContainer extends Model
 {
@@ -221,11 +220,9 @@ class OrderContainer extends Model
         if (!$order) return null;
 
         if ($this->order_type === 'import') {
-            $importOrder = ImportOrder::find($order->id);
-            return $importOrder ? $importOrder->detention_deadline : null;
+            return $order->importOrder?->detention_deadline ?? $order->importOrder?->demurrage_date;
         } else {
-            $exportOrder = ExportOrder::find($order->id);
-            return $exportOrder ? $exportOrder->detention_deadline : null;
+            return $order->exportOrder?->detention_deadline;
         }
     }
 
@@ -237,7 +234,9 @@ class OrderContainer extends Model
         if (!$this->release_date || !$this->return_date) {
             return null;
         }
-        return $this->return_date->diffInDays($this->release_date);
+        $days = $this->release_date->diffInDays($this->return_date, false);
+
+        return $days >= 0 ? (int) $days : null;
     }
 
     /**
@@ -254,9 +253,32 @@ class OrderContainer extends Model
      */
     public function getIsPastDeadlineAttribute(): bool
     {
-        if (!$this->detention_deadline || !$this->return_date) {
-            return false;
+        return $this->isLateAgainst($this->detention_deadline);
+    }
+
+    public function isLateAgainst(?\DateTimeInterface $deadline): bool
+    {
+        return $deadline !== null
+            && ($this->release_date?->gt($deadline) || $this->return_date?->gt($deadline));
+    }
+
+    public static function timingSummary(iterable $containers, ?\DateTimeInterface $deadline): array
+    {
+        $summary = ['late' => 0, 'containers' => []];
+        foreach ($containers as $container) {
+            if ($container->container_size === 'LCL' || blank($container->container_number)) {
+                continue;
+            }
+
+            $late = $container->isLateAgainst($deadline);
+            $summary['late'] += (int) $late;
+            $summary['containers'][] = [
+                'number' => $container->container_number,
+                'days' => $container->usage_days,
+                'late' => $late,
+            ];
         }
-        return $this->return_date->gt(Carbon::parse($this->detention_deadline));
+
+        return $summary;
     }
 }

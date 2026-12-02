@@ -19,9 +19,9 @@ class OrderController extends Controller
 {
     public function index()
     {
-        $importOrders = ImportOrder::with('customer', 'creator')
+        $importOrders = ImportOrder::with('customer', 'creator', 'containers')
             ->orderBy('created_at', 'desc')->get();
-        $exportOrders = ExportOrder::with('customer', 'creator')
+        $exportOrders = ExportOrder::with('customer', 'creator', 'containers')
             ->orderBy('created_at', 'desc')->get();
 
         return view('orders.index', compact('importOrders', 'exportOrders'));
@@ -375,6 +375,11 @@ class OrderController extends Controller
             'return_date.date'  => 'Format tanggal tidak valid.',
         ]);
 
+        $error = $this->containerDateError($request->only('release_date', 'return_date'), $container->detention_deadline);
+        if ($error !== null) {
+            throw ValidationException::withMessages(['return_date' => $error]);
+        }
+
         // Validate: release_date tidak boleh sebelum do_date
         $order = $container->order;
         $doDate = null;
@@ -404,6 +409,20 @@ class OrderController extends Controller
         ]);
 
         return back()->with('success', 'Data container berhasil diupdate!');
+    }
+
+    private function containerDateError(array $dates, $deadline): ?string
+    {
+        $release = $dates['release_date'] ?? null;
+        $return = $dates['return_date'] ?? null;
+        if (($release || $return) && !$deadline) {
+            return 'Isi deadline Detention & Demurrage sebelum mengisi tanggal kontainer.';
+        }
+        if ($release && $return && Carbon::parse($return)->lt(Carbon::parse($release))) {
+            return 'Tanggal pengembalian tidak boleh sebelum tanggal pengeluaran.';
+        }
+
+        return null;
     }
 
     protected function containerGroups($orderId, $orderType): array
@@ -441,6 +460,8 @@ class OrderController extends Controller
                         'vendor' => $item->vendor ?? '',
                         'combo' => $item->comboContainer?->container_number ?? '',
                         'combine' => $item->combine_with_container_id,
+                        'release_date' => $item->release_date?->format('Y-m-d'),
+                        'return_date' => $item->return_date?->format('Y-m-d'),
                     ];
                 })->values()->all(),
             ];
@@ -515,9 +536,16 @@ class OrderController extends Controller
         $currentOrderId = $parent?->order_id;
         $customerId = $request->input('customer_id', $parent?->customer_id);
         $seenIds = [];
+        $deadline = $request->input('detention_deadline', $parent?->detention_deadline ?? $parent?->demurrage_date);
 
         foreach ($groups as $gi => $group) {
             $prefix = "groups.$gi";
+            foreach ($group['containers'] ?? [] as $index => $container) {
+                $error = $this->containerDateError($container, $deadline);
+                if ($error !== null) {
+                    $errors["$prefix.containers.$index.return_date"] = $error;
+                }
+            }
             $size = $group['size'] ?? null;
             $quantity = (int) ($group['quantity'] ?? 0);
             if (!in_array($size, $allowedSizes, true)) $errors["$prefix.size"] = 'Ukuran container tidak valid.';

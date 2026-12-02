@@ -42,15 +42,9 @@
                                 <select x-model="orderId" name="order_id"
                                     class="w-full border-2 border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200">
                                     <option value="">-- Pilih Order --</option>
-                                    <template x-if="orderType === 'import'">
-                                        <template x-for="order in importOrders" :key="order.id">
-                                            <option :value="order.id" x-text="order.import_order_number + ' — ' + (order.customer ? order.customer.customer_name : '-')"></option>
-                                        </template>
-                                    </template>
-                                    <template x-if="orderType === 'export'">
-                                        <template x-for="order in exportOrders" :key="order.id">
-                                            <option :value="order.id" x-text="order.export_order_number + ' — ' + (order.customer ? order.customer.customer_name : '-')"></option>
-                                        </template>
+                                    <template x-for="order in availableOrders" :key="orderType + ':' + order.id">
+                                        <option :value="order.id" :selected="String(order.id) === String(orderId)"
+                                            x-text="(order.import_order_number || order.export_order_number) + ' — ' + (order.customer?.customer_name || '-')"></option>
                                     </template>
                                 </select>
                             </div>
@@ -144,20 +138,29 @@
                                 {{-- Items --}}
                                 <div class="space-y-2">
                                     <template x-for="(item, iIdx) in section.items" :key="iIdx">
-                                        <div class="flex items-center gap-3">
+                                        <div class="flex flex-wrap items-center gap-3">
                                             <input type="text" x-model="item.label"
                                                 :name="'sections[' + sIdx + '][items][' + iIdx + '][label]'"
+                                                :readonly="Boolean(item.key)"
                                                 placeholder="Label (cth: Port Charges)"
-                                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-teal-400 focus:ring-1 focus:ring-teal-200">
-                                            <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden w-56">
+                                                class="min-w-0 basis-full sm:flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-teal-400 focus:ring-1 focus:ring-teal-200">
+                                            <div class="grid w-full shrink-0 grid-cols-[auto_minmax(0,1fr)] items-stretch overflow-hidden rounded-lg border border-gray-300 sm:w-56">
                                                 <span class="bg-gray-100 px-3 py-2 text-sm text-gray-600 font-medium border-r border-gray-300">Rp</span>
                                                 <input type="number" x-model.number="item.amount"
                                                     :name="'sections[' + sIdx + '][items][' + iIdx + '][amount]'"
                                                     placeholder="0"
-                                                    class="flex-1 px-3 py-2 text-sm text-right focus:outline-none focus:ring-0 border-0">
+                                                    class="min-w-0 w-full px-3 py-2 text-sm text-right focus:outline-none focus:ring-0 border-0">
                                             </div>
+                                            <template x-if="item.key">
+                                                <div>
+                                                    <input type="hidden" :name="`sections[${sIdx}][items][${iIdx}][key]`" :value="item.key">
+                                                    <input type="hidden" :name="`sections[${sIdx}][items][${iIdx}][billed_invoice_id]`" :value="item.billed_invoice_id || ''">
+                                                    <span x-show="item.billed_nota_number" class="inline-block rounded-md bg-green-100 px-2 py-1 text-xs font-medium text-green-800"
+                                                        x-text="'Sudah ditagih di Nota No ' + item.billed_nota_number"></span>
+                                                </div>
+                                            </template>
                                             <button type="button" @click="removeItem(sIdx, iIdx)"
-                                                x-show="section.items.length > 1"
+                                                x-show="sIdx !== 2 && section.items.length > 1"
                                                 class="text-red-400 hover:text-red-600 p-1">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                             </button>
@@ -166,7 +169,7 @@
                                 </div>
 
                                 <div class="flex items-center justify-between mt-3">
-                                    <button type="button" @click="addItem(sIdx)"
+                                    <button type="button" @click="addItem(sIdx)" x-show="sIdx !== 2"
                                         class="text-sm text-teal-600 hover:text-teal-800 font-semibold">
                                         + Tambah Baris
                                     </button>
@@ -187,6 +190,8 @@
                             </ul>
                         </div>
                     </div>
+
+                    @include('invoices.partials.notes')
 
                     {{-- Tax & Panjar --}}
                     <div class="mb-8 border-t pt-6">
@@ -247,6 +252,17 @@
                     {{-- Summary --}}
                     <div class="mb-8 bg-gradient-to-br from-teal-50 to-emerald-50 border-2 border-teal-200 rounded-xl p-6">
                         <h3 class="text-lg font-bold text-gray-900 mb-3">📊 Ringkasan</h3>
+                        <div x-show="selectedOrder?.container_timing?.containers.length" class="mb-4 rounded-lg border border-slate-200 p-3 text-sm">
+                            <p class="font-semibold">Ringkasan Penggunaan Kontainer</p>
+                            <p :class="selectedOrder?.container_timing?.late ? 'text-red-700' : 'text-slate-600'"
+                                x-text="(selectedOrder?.container_timing?.late ?? 0) + ' kontainer telat'"></p>
+                            <ul class="text-xs">
+                                <template x-for="(row, index) in (selectedOrder?.container_timing?.containers ?? [])" :key="index">
+                                    <li :class="row.late ? 'text-red-700' : 'text-slate-600'"
+                                        x-text="row.number + ': ' + (row.days === null ? 'Durasi belum tersedia' : row.days + ' hari')"></li>
+                                </template>
+                            </ul>
+                        </div>
                         <div class="space-y-2 text-sm">
                             <template x-for="(section, sIdx) in sections" :key="'sum-'+sIdx">
                                 <div class="flex justify-between">
@@ -314,8 +330,8 @@
     <script>
         function invoiceForm() {
             return {
-                orderType: '{{ $selectedOrderType ?? '' }}',
-                orderId: '{{ $selectedOrderId ?? '' }}',
+                orderType: @js(old('order_type', $selectedOrderType ?? '')),
+                orderId: @js((string) old('order_id', $selectedOrderId ?? '')),
                 importOrders: @json($importOrders),
                 exportOrders: @json($exportOrders),
                 headerFields: {
@@ -331,7 +347,7 @@
                 sections: [
                     { name: 'Reimbursement', items: [{ label: '', amount: 0 }] },
                     { name: 'Detail Invoice', items: [{ label: '', amount: 0 }] },
-                    { name: 'Trucking', items: [{ label: '', amount: 0 }] }
+                    { name: 'Trucking', items: [{ label: '', amount: '' }] }
                 ],
                 includeTax: false,
                 taxPercentage: 1.1,
@@ -339,29 +355,51 @@
                 panjar: 0,
 
                 init() {
-                    // Watch for order selection to auto-fill header
-                    this.$watch('orderId', (val) => {
-                        if (!val) return;
-                        const order = this.selectedOrder;
-                        if (!order) return;
-                        const isImport = this.orderType === 'import';
-                        this.headerFields = {
-                            vessel_name: order.vessel_name || '',
-                            vessel_date: order.order_date || '',
-                            destination: '',
-                            party_display: order.party || '',
-                            product_name: order.product_name || '',
-                            tonage: '',
-                            merk: isImport ? (order.pib_number || '') : ('PEB NO. ' + (order.peb_number || '')),
-                            container_display: order.container_number || '',
-                        };
+                    const previousTrucking = @js(old('sections.2.items'));
+                    this.$watch('orderType', () => {
+                        this.orderId = '';
+                        this.fillFromOrder();
                     });
+                    this.$watch('orderId', () => this.fillFromOrder());
+                    this.fillFromOrder();
+                    if (Array.isArray(previousTrucking) && previousTrucking.length) {
+                        this.sections[2].items.forEach(item => {
+                            const previous = previousTrucking.find(row => row.key === item.key);
+                            if (!previous || String(previous.billed_invoice_id || '') !== String(item.billed_invoice_id || '')) return;
+                            item.amount = previous.amount ?? '';
+                        });
+                    }
+                },
+
+                fillFromOrder() {
+                    const order = this.selectedOrder;
+                    const items = order?.trucking_items || [];
+                    this.sections[2].items = items.length
+                        ? items.map(item => ({ ...item }))
+                        : [{ label: '', amount: '' }];
+                    if (!order) return;
+                    const isImport = this.orderType === 'import';
+                    this.headerFields = {
+                        vessel_name: order.vessel_name || '',
+                        vessel_date: order.order_date || '',
+                        destination: '',
+                        party_display: order.party || '',
+                        product_name: order.product_name || '',
+                        tonage: '',
+                        merk: isImport ? (order.pib_number || '') : ('PEB NO. ' + (order.peb_number || '')),
+                        container_display: order.container_number || '',
+                    };
                 },
 
                 get selectedOrder() {
                     if (!this.orderId) return null;
-                    const list = this.orderType === 'import' ? this.importOrders : this.exportOrders;
-                    return list.find(o => o.id == this.orderId) || null;
+                    return this.availableOrders.find(order => String(order.id) === String(this.orderId)) || null;
+                },
+
+                get availableOrders() {
+                    if (this.orderType === 'import') return this.importOrders;
+                    if (this.orderType === 'export') return this.exportOrders;
+                    return [];
                 },
 
                 addItem(sIdx) {

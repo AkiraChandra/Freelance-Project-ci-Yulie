@@ -6,7 +6,7 @@
 
 <div x-cloak x-show="mobileOpen" x-transition.opacity @click="mobileOpen = false" class="fixed inset-0 bg-slate-950/50 z-[60] md:hidden" aria-hidden="true"></div>
 
-<aside id="app-sidebar" class="app-sidebar bg-[#0F172A] text-white flex flex-col shrink-0 h-screen sticky top-0 z-[70] border-r border-slate-800" :class="{'is-collapsed': sidebarCollapsed, 'is-open': mobileOpen}" aria-label="Navigasi utama">
+<aside id="app-sidebar" class="app-sidebar bg-[#0F172A] text-white flex flex-col shrink-0 h-screen md:sticky top-0 z-[70] border-r border-slate-800" :class="{'is-collapsed': sidebarCollapsed, 'is-open': mobileOpen}" aria-label="Navigasi utama">
     <div class="sidebar-brand flex items-center gap-3 h-[84px] px-6 border-b border-slate-800 shrink-0">
         <a href="{{ route('dashboard') }}" class="shrink-0 w-10 h-10 bg-teal-600 rounded-xl flex items-center justify-center font-extrabold text-sm text-white tracking-wide" aria-label="Suryasumatera - Dashboard">SS</a>
         <a href="{{ route('dashboard') }}" class="sidebar-brand-copy min-w-0 leading-tight">

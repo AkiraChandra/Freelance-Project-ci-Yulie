@@ -96,6 +96,7 @@
                                         <th class="px-4 py-3 font-semibold text-gray-600">B/L No</th>
                                         <th class="px-4 py-3 font-semibold text-gray-600">Nama Barang</th>
                                         <th class="px-4 py-3 font-semibold text-gray-600">Party</th>
+                                        <th class="px-4 py-3 font-semibold text-gray-600">Penggunaan Kontainer</th>
                                         <th class="px-4 py-3 font-semibold text-gray-600">Status</th>
                                         @hasanyrole('staff')
                                         <th class="px-4 py-3 font-semibold text-gray-600 text-center">Aksi</th>
@@ -117,6 +118,7 @@
                                             <td class="px-4 py-3">
                                                 <span class="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-700">{{ $order->party }}</span>
                                             </td>
+                                            <td class="px-4 py-3">@include('orders.partials.container-timing')</td>
                                             <td class="px-4 py-3">
                                                 @php
                                                     $statusColors = ['on going' => 'bg-yellow-100 text-yellow-700', 'completed' => 'bg-green-100 text-green-700', 'cancelled' => 'bg-red-100 text-red-700'];
@@ -168,6 +170,7 @@
                                         <th class="px-4 py-3 font-semibold text-gray-600">No DO</th>
                                         <th class="px-4 py-3 font-semibold text-gray-600">Nama Barang</th>
                                         <th class="px-4 py-3 font-semibold text-gray-600">Party</th>
+                                        <th class="px-4 py-3 font-semibold text-gray-600">Penggunaan Kontainer</th>
                                         <th class="px-4 py-3 font-semibold text-gray-600">Status</th>
                                         @hasanyrole('staff')
                                         <th class="px-4 py-3 font-semibold text-gray-600 text-center">Aksi</th>
@@ -189,6 +192,7 @@
                                             <td class="px-4 py-3">
                                                 <span class="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-orange-100 text-orange-700">{{ $order->party }}</span>
                                             </td>
+                                            <td class="px-4 py-3">@include('orders.partials.container-timing')</td>
                                             <td class="px-4 py-3">
                                                 @php
                                                     $statusColors = ['on going' => 'bg-yellow-100 text-yellow-700', 'completed' => 'bg-green-100 text-green-700', 'cancelled' => 'bg-red-100 text-red-700'];

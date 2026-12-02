@@ -40,7 +40,9 @@
         // Always use INVOICE as title
         $invoiceTitle = 'INVOICE';
 
-        $allSections = $invoice->sections ?? [];
+        $allSections = $invoice->printableSections();
+        $isSupplementary = $invoice->isSupplementary();
+        $taxableSectionIndices = $isSupplementary ? array_map('intval', $invoice->taxable_sections ?? []) : [];
         $printSections = [];
         if ($sectionIndices === null) {
             $printSections = $allSections;
@@ -118,7 +120,7 @@
     <div class="c b" style="font-size:13pt; margin:12px 0 10px;">{{ $invoiceTitle }}</div>
 
     {{-- ═══════ ITEMS TABLE ═══════ --}}
-    @php $grandTotal = 0; $sectionNum = 0; @endphp
+    @php $grandTotal = 0; $sectionNum = 0; $taxableTotal = 0; @endphp
 
     <table style="width:100%; font-size:10pt;">
         {{-- Column widths --}}
@@ -145,7 +147,12 @@
                 @php $amt = (float)($item['amount'] ?? 0); $sectionSum += $amt; @endphp
                 <tr>
                     <td></td>
-                    <td style="padding-left:20px;">{{ $item['label'] ?? '' }}</td>
+                    <td style="padding-left:20px;">
+                        {{ $item['label'] ?? '' }}
+                        @if (!empty($item['billed_nota_number']))
+                            <br><span style="color:#166534;">Sudah ditagih di Nota No {{ $item['billed_nota_number'] }}</span>
+                        @endif
+                    </td>
                     <td>Rp.</td>
                     <td class="r">{{ $fmt($amt) }}</td>
                     <td></td>
@@ -162,7 +169,12 @@
                 <td>Rp.</td>
                 <td class="r" style="border-top:1px solid #000;">{{ $fmt($sectionSum) }}</td>
             </tr>
-            @php $grandTotal += $sectionSum; @endphp
+            @php
+                $grandTotal += $sectionSum;
+                if (in_array((int) $sIdx, $taxableSectionIndices, true)) {
+                    $taxableTotal += $sectionSum;
+                }
+            @endphp
         @endforeach
 
         {{-- ═══════ TAX SECTION ═══════ --}}
@@ -176,7 +188,10 @@
                 <td></td>
                 <td></td>
             </tr>
-            @php $tax = $grandTotal * ($invoice->tax_percentage / 100); @endphp
+            @php
+                $taxBase = $isSupplementary ? $taxableTotal : $grandTotal;
+                $tax = $taxBase * ($invoice->tax_percentage / 100);
+            @endphp
             <tr>
                 <td></td>
                 <td style="padding-left:20px;">PPN {{ number_format($invoice->tax_percentage, 1, ',', '') }}%</td>
@@ -236,8 +251,7 @@
     <table style="width:100%; font-size:10pt; margin-top:18px;">
         <tr>
             <td style="width:55%; vertical-align:top;">
-                {{-- NB: Removed "akan segera ditagih" --}}
-                @if (!empty(trim((string)($order->issue ?? ''))))
+                @if ($invoice->show_notes && trim((string) ($order->issue ?? '')) !== '')
                     <p class="b" style="margin-top:0;">Notes: {{ $order->issue }}</p>
                 @endif
                 <br>

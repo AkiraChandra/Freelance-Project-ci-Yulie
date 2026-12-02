@@ -29,12 +29,14 @@ class Invoice extends Model
         'include_tax',
         'tax_percentage',
         'taxable_sections',
+        'show_notes',
         'created_by',
     ];
 
     protected $casts = [
         'sections'         => 'array',
         'taxable_sections' => 'array',
+        'show_notes' => 'boolean',
         'panjar'           => 'decimal:2',
         'include_tax'      => 'boolean',
         'tax_percentage'   => 'decimal:2',
@@ -109,13 +111,42 @@ class Invoice extends Model
     /**
      * Get sections as array, handling both string and array types.
      */
-    protected function getSectionsArray(): array
+    public function getSectionsArray(): array
     {
         $sections = $this->sections ?? [];
         if (is_string($sections)) {
             $sections = json_decode($sections, true) ?? [];
         }
         return $sections;
+    }
+
+    public function isSupplementary(): bool
+    {
+        return preg_match('~/S[1-9][0-9]*(?:/[A-Z]+)?$~', $this->nota_number ?? '') === 1;
+    }
+
+    public function nextEditedNotaNumber(): string
+    {
+        $number = $this->nota_number ?? '';
+        if (!preg_match('~^(.*)/([A-Z]+)$~', $number, $parts)) {
+            return $number.'/A';
+        }
+
+        $revision = 0;
+        foreach (str_split($parts[2]) as $letter) {
+            $revision = $revision * 26 + ord($letter) - ord('A') + 1;
+        }
+
+        return $parts[1].'/'.self::intToAlpha($revision + 1);
+    }
+
+    public function printableSections(): array
+    {
+        $sections = $this->getSectionsArray();
+
+        return $this->isSupplementary()
+            ? array_filter($sections, fn ($section) => !empty($section['items']))
+            : $sections;
     }
 
     public function getGrandTotalAttribute(): float

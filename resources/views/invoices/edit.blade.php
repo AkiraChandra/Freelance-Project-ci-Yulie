@@ -1,4 +1,7 @@
-@php $isSusulan = $isSusulan ?? false; @endphp
+@php
+    $isSusulan = $isSusulan ?? false;
+    $supplementaryForm = $isSusulan || $invoice->isSupplementary();
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-2xl text-gray-900 leading-tight">
@@ -23,7 +26,7 @@
             @if ($isSusulan)
                 <div class="mb-6 bg-blue-50 border-l-4 border-blue-400 text-blue-800 p-4 rounded-lg">
                     <p class="font-semibold">Mode Invoice Susulan</p>
-                    <p class="text-sm">Invoice baru akan dibuat dengan nomor susulan (A, B, C, dst). Anda bisa menambah item baru yang akan tercetak hanya untuk susulan ini saja.</p>
+                    <p class="text-sm">Isi item baru untuk tagihan susulan. Nomor nota susulan (/S1, /S2, dst.) dibuat saat disimpan.</p>
                 </div>
             @else
                 <div class="mb-6 bg-amber-50 border-l-4 border-amber-400 text-amber-800 p-4 rounded-lg">
@@ -117,12 +120,14 @@
                     {{-- Sections --}}
                     <div class="mb-8">
                         <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-bold text-gray-900">📝 Perincian / Sections (Fixed 3 Section)</h3>
+                            <h3 class="text-lg font-bold text-gray-900">📝 Perincian / Sections</h3>
                         </div>
                         <p class="text-sm text-gray-600 mb-4">
                             <strong>Section 1:</strong> Reimbursement (tidak dihitung pajak) •
-                            <strong>Section 2:</strong> Detail Invoice •
-                            <strong>Section 3:</strong> Trucking
+                            <strong>Section 2:</strong> Detail Invoice
+                            @unless ($supplementaryForm)
+                                • <strong>Section 3:</strong> Trucking
+                            @endunless
                         </p>
 
                         <template x-for="(section, sIdx) in sections" :key="sIdx">
@@ -136,18 +141,28 @@
 
                                 <div class="space-y-2">
                                     <template x-for="(item, iIdx) in section.items" :key="iIdx">
-                                        <div class="flex items-center gap-3">
+                                        <div class="flex flex-wrap items-center gap-3">
                                             <input type="text" x-model="item.label"
                                                 :name="'sections[' + sIdx + '][items][' + iIdx + '][label]'"
-                                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-teal-400 focus:ring-1 focus:ring-teal-200">
-                                            <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden w-56">
+                                                :readonly="Boolean(item.key)"
+                                                class="min-w-0 basis-full sm:flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-teal-400 focus:ring-1 focus:ring-teal-200">
+                                            <div class="grid w-full shrink-0 grid-cols-[auto_minmax(0,1fr)] items-stretch overflow-hidden rounded-lg border border-gray-300 sm:w-56">
                                                 <span class="bg-gray-100 px-3 py-2 text-sm text-gray-600 font-medium border-r border-gray-300">Rp</span>
                                                 <input type="number" x-model.number="item.amount"
                                                     :name="'sections[' + sIdx + '][items][' + iIdx + '][amount]'"
-                                                    class="flex-1 px-3 py-2 text-sm text-right focus:outline-none focus:ring-0 border-0">
+                                                    min="0" step="any"
+                                                    class="min-w-0 w-full px-3 py-2 text-sm text-right focus:outline-none focus:ring-0 border-0">
                                             </div>
-                                            @if ($isSusulan)
-                                                <button type="button" @click="removeItem(sIdx, iIdx)" x-show="section.items.length > 1"
+                                            <template x-if="item.key">
+                                                <div>
+                                                    <input type="hidden" :name="`sections[${sIdx}][items][${iIdx}][key]`" :value="item.key">
+                                                    <input type="hidden" :name="`sections[${sIdx}][items][${iIdx}][billed_invoice_id]`" :value="item.billed_invoice_id || ''">
+                                                    <span x-show="item.billed_nota_number" class="inline-block rounded-md bg-green-100 px-2 py-1 text-xs font-medium text-green-800"
+                                                        x-text="'Sudah ditagih di Nota No ' + item.billed_nota_number"></span>
+                                                </div>
+                                            </template>
+                                             @if ($isSusulan)
+                                                 <button type="button" @click="removeItem(sIdx, iIdx)" x-show="section.items.length > 1"
                                                     class="px-2 py-2 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg text-sm">
                                                     ✕
                                                 </button>
@@ -157,8 +172,8 @@
                                 </div>
 
                                 <div class="flex items-center justify-between mt-3">
-                                    @if ($isSusulan)
-                                        <button type="button" @click="addItem(sIdx)"
+                                     @if ($isSusulan)
+                                         <button type="button" @click="addItem(sIdx)"
                                             class="text-sm text-teal-600 hover:text-teal-800 font-semibold">
                                             + Tambah Baris
                                         </button>
@@ -172,7 +187,7 @@
                             </div>
                         </template>
 
-                        <!-- Trucking Info -->
+                         @unless ($supplementaryForm)
                         <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                             <h4 class="text-sm font-bold text-blue-900 mb-2">ℹ️ Info Trucking</h4>
                             <ul class="text-xs text-blue-800 space-y-1">
@@ -180,8 +195,11 @@
                                 <li>• Dapat dipilih untuk dikenakan pajak atau tidak (lihat opsi pajak di bawah)</li>
                                 <li>• Isikan detail biaya trucking sesuai dengan container yang digunakan</li>
                             </ul>
-                        </div>
+                         </div>
+                         @endunless
                     </div>
+
+                    @include('invoices.partials.notes')
 
                     {{-- Tax & Panjar --}}
                     <div class="mb-8 border-t pt-6">
@@ -210,13 +228,17 @@
                                             class="w-4 h-4 rounded accent-teal-600">
                                         <span class="text-gray-800 font-medium">Section 2: Detail Invoice</span>
                                     </label>
-                                    <label class="flex items-center gap-2 text-sm cursor-pointer">
-                                        <input type="checkbox" x-model="taxableSections" name="taxable_sections[]" value="2"
+                                     @unless ($supplementaryForm)
+                                     <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                         <input type="checkbox" x-model="taxableSections" name="taxable_sections[]" value="2"
                                             class="w-4 h-4 rounded accent-teal-600">
                                         <span class="text-gray-800 font-medium">Section 3: Trucking</span>
-                                    </label>
+                                     </label>
+                                     @endunless
                                 </div>
-                                <p class="text-xs text-amber-700 mt-3">💡 Pilih satu atau kedua section untuk dihitung pajaknya</p>
+                                 @unless ($supplementaryForm)
+                                     <p class="text-xs text-amber-700 mt-3">💡 Pilih satu atau kedua section untuk dihitung pajaknya</p>
+                                 @endunless
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -308,26 +330,17 @@
 
     <script>
         function invoiceEditForm() {
-            let initialSections = @json($invoice->sections);
-            const sectionNames = ['Reimbursement', 'Detail Invoice', 'Trucking'];
-
-            // If sections don't match fixed 3, normalize them
-            if (initialSections.length !== 3) {
-                const tempSections = [];
-                for (let i = 0; i < 3; i++) {
-                    tempSections.push({
-                        name: sectionNames[i],
-                        items: initialSections[i]?.items || [{ label: '', amount: 0 }]
-                    });
-                }
-                initialSections = tempSections;
-            } else {
-                // Ensure correct names
-                initialSections = initialSections.map((section, idx) => ({
-                    name: sectionNames[idx],
-                    items: section.items || [{ label: '', amount: 0 }]
-                }));
-            }
+            const supplementary = @js($supplementaryForm);
+            const creatingSupplementary = @js($isSusulan);
+            const savedSections = @js(old('sections', $isSusulan ? [] : $invoice->getSectionsArray()));
+            const sectionNames = supplementary
+                ? ['Reimbursement', 'Detail Invoice']
+                : ['Reimbursement', 'Detail Invoice', 'Trucking'];
+            const emptyItem = () => ({ label: '', amount: supplementary ? '' : 0 });
+            const initialSections = sectionNames.map((name, index) => {
+                const items = Object.values(savedSections[index]?.items ?? {});
+                return { name, items: items.length || !creatingSupplementary ? items : [emptyItem()] };
+            });
 
             return {
                 invoiceTitle: @js($invoice->invoice_title ?? ''),
@@ -342,12 +355,12 @@
                     container_display: @js($invoice->container_display ?? ''),
                 },
                 sections: initialSections,
-                includeTax: {{ $invoice->include_tax ? 'true' : 'false' }},
-                taxPercentage: {{ $invoice->tax_percentage }},
-                taxableSections: @json($invoice->taxable_sections ?? []),
-                panjar: {{ $invoice->panjar }},
+                includeTax: @js((bool) old('include_tax', !$isSusulan && $invoice->include_tax)),
+                taxPercentage: @js(old('tax_percentage', $invoice->tax_percentage ?? 1.1)),
+                taxableSections: @js(old('taxable_sections', $isSusulan ? [] : ($invoice->taxable_sections ?? []))),
+                panjar: @js(old('panjar', $isSusulan ? 0 : $invoice->panjar)),
 
-                addItem(sIdx) { this.sections[sIdx].items.push({ label: '', amount: 0 }); },
+                addItem(sIdx) { this.sections[sIdx].items.push(emptyItem()); },
                 removeItem(sIdx, iIdx) { this.sections[sIdx].items.splice(iIdx, 1); },
                 sectionTotal(sIdx) { return this.sections[sIdx].items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0); },
                 grandTotal() { return this.sections.reduce((s, _, i) => s + this.sectionTotal(i), 0); },

@@ -66,8 +66,6 @@
                             <div class="flex items-center">
                                 <input type="number" x-model.number="group.quantity" @input="updateGroupContainers(groupIndex)" min="1" max="50" required
                                     :name="'groups['+groupIndex+'][quantity]'"
-                                    :disabled="group.size === 'LCL'"
-                                    :class="group.size === 'LCL' ? 'opacity-40 cursor-not-allowed' : ''"
                                     class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all">
                                 <span class="ml-2 text-xs font-semibold text-slate-500">Unit</span>
                             </div>
@@ -197,6 +195,24 @@
                                             </template>
                                         </select>
                                     </div>
+                                    <div class="sm:col-span-2 md:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-slate-200 pt-3">
+                                        <template x-for="field in dateFields" :key="field.name">
+                                            <label class="block text-xs font-semibold text-slate-700">
+                                                <span x-text="field.label"></span>
+                                                <input type="date" x-model="container[field.name]"
+                                                    :name="`groups[${groupIndex}][containers][${containerIndex}][${field.name}]`"
+                                                    :readonly="!deadline"
+                                                    :min="field.name === 'return_date' ? container.release_date || null : null"
+                                                    :class="isLate(container[field.name]) ? 'border-red-500 bg-red-50 text-red-700' : 'border-slate-200'"
+                                                    class="mt-1 block w-full rounded-lg text-xs read-only:bg-slate-100">
+                                                <span x-show="isLate(container[field.name])" class="mt-1 block text-red-700">Lewat deadline</span>
+                                            </label>
+                                        </template>
+                                        <div class="text-xs font-semibold text-slate-700">
+                                            Penggunaan Kontainer
+                                            <p class="mt-2" x-text="usageDays(container) === null ? '—' : usageDays(container) + ' hari'"></p>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </template>
@@ -204,6 +220,17 @@
                 </div>
             </template>
 
+            <p x-show="!deadline && numberedContainers.length" class="text-xs text-slate-600">Isi deadline Detention &amp; Demurrage untuk membuka input tanggal kontainer.</p>
+            <div x-show="numberedContainers.length" class="mt-4 rounded-lg border border-slate-200 p-3 text-sm">
+                <p class="font-semibold">Ringkasan Penggunaan Kontainer</p>
+                <p :class="lateCount ? 'text-red-700' : 'text-slate-600'" x-text="lateCount + ' kontainer telat'"></p>
+                <ul class="text-xs">
+                    <template x-for="(row, index) in numberedContainers" :key="index">
+                        <li :class="isLate(row.release_date) || isLate(row.return_date) ? 'text-red-700' : 'text-slate-600'"
+                            x-text="row.number + ': ' + (usageDays(row) === null ? 'Durasi belum tersedia' : usageDays(row) + ' hari')"></li>
+                    </template>
+                </ul>
+            </div>
             <div x-show="groups.length === 0" class="text-center text-slate-500 py-10 bg-slate-50 border border-dashed border-slate-300 rounded-2xl">
                 <span class="material-symbols-outlined text-4xl text-slate-300 mb-2">package_2</span>
                 <p class="text-xs font-bold text-slate-700">Belum ada grup kontainer</p>
@@ -217,10 +244,21 @@
 function containerGroupsManager() {
     return {
         groups: [],
+        deadline: '',
+        dateFields: [
+            { name: 'release_date', label: 'Tanggal Pengeluaran Kontainer' },
+            { name: 'return_date', label: 'Tanggal Pengembalian Kontainer' }
+        ],
         availableCombineContainers: @js($availableCombineContainers),
         storageKey: 'container_data_{{ $orderType }}_{{ $orderId ?? "create" }}',
 
         init() {
+            const syncDeadline = () => {
+                this.deadline = document.getElementById('detention_deadline')?.value || '';
+            };
+            document.getElementById('detention_deadline')?.addEventListener('input', syncDeadline);
+            window.addEventListener('order-container-draft-restore', syncDeadline);
+            syncDeadline();
             @if(session()->hasOldInput('groups'))
                 this.groups = @js(old('groups', []));
             @elseif($order !== null)
@@ -246,7 +284,7 @@ function containerGroupsManager() {
                 lclVendor: group.lcl_vendor ?? group.lclVendor ?? '',
                 ids: Array.isArray(group.ids) ? group.ids.filter(Boolean) : [],
                 containers: Object.values(group.containers || {}).map(container => ({
-                    id: '', number: '', type: '', vendor: '', combo: '', combine: '', ...container
+                     ...this.blankContainer(), ...container
                 }))
             }));
             if (this.groups.length === 0) this.groups = [this.blankGroup()];
@@ -265,14 +303,34 @@ function containerGroupsManager() {
 
         blankGroup() {
             return {
-                size: "40'",
-                quantity: 1,
+                 size: '',
+                 quantity: '',
                 lclVendor: '',
                 ids: [],
-                containers: [{
-                    id: '', number: '', type: 'GP', vendor: '', combo: '', combine: ''
-                }]
+                 containers: []
             };
+        },
+
+        blankContainer() {
+            return { id: '', number: '', type: '', vendor: '', combo: '', combine: '', release_date: '', return_date: '' };
+        },
+
+        get numberedContainers() {
+            return this.groups.filter(group => group.size && group.size !== 'LCL')
+                .flatMap(group => group.containers).filter(container => container.number?.trim());
+        },
+
+        isLate(date) {
+            return Boolean(this.deadline && date && date > this.deadline);
+        },
+
+        get lateCount() {
+            return this.numberedContainers.filter(row => this.isLate(row.release_date) || this.isLate(row.return_date)).length;
+        },
+
+        usageDays(row) {
+            if (!row.release_date || !row.return_date || row.return_date < row.release_date) return null;
+            return (Date.parse(row.return_date) - Date.parse(row.release_date)) / 86400000;
         },
 
         addGroup() {
@@ -288,7 +346,7 @@ function containerGroupsManager() {
 
         updateGroupContainers(groupIndex) {
             const group = this.groups[groupIndex];
-            const newCount = Math.max(1, parseInt(group.quantity) || 1);
+             const newCount = Math.min(50, Math.max(0, parseInt(group.quantity) || 0));
 
             if (group.size === 'LCL') {
                 group.containers = [];
@@ -308,14 +366,7 @@ function containerGroupsManager() {
             const currentCount = group.containers.length;
             if (newCount > currentCount) {
                 for (let i = currentCount; i < newCount; i++) {
-                    group.containers.push({
-                        id: '',
-                        number: '',
-                        type: 'GP',
-                        vendor: '',
-                        combo: '',
-                        combine: ''
-                    });
+                     group.containers.push(this.blankContainer());
                 }
             } else if (newCount < currentCount) {
                 group.containers = group.containers.slice(0, newCount);
@@ -339,7 +390,7 @@ function containerGroupsManager() {
                 if (g.size === 'LCL') {
                     countLcl++;
                 } else if (g.size) {
-                    totalBoxes += (parseInt(g.quantity) || 1);
+                     totalBoxes += (parseInt(g.quantity) || 0);
                 }
             });
             return totalBoxes + ' Unit Box' + (countLcl > 0 ? ' + LCL' : '');
@@ -355,7 +406,7 @@ function containerGroupsManager() {
             let countLcl = 0;
 
             this.groups.forEach(g => {
-                const qty = parseInt(g.quantity) || 1;
+                 const qty = parseInt(g.quantity) || 0;
                 if (g.size === "40'") {
                     count40 += qty;
                     totalBoxes += qty;
