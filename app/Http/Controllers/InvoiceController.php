@@ -18,13 +18,12 @@ class InvoiceController extends Controller
 
     public function index()
     {
-        $invoices = Invoice::with('creator')
+        $invoices = Invoice::with('deleteRequest')
             ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($invoice) {
-                $invoice->order;
-                return $invoice;
-            });
+            ->get();
+
+        $invoices->where('order_type', 'import')->load('importOrder');
+        $invoices->where('order_type', '!=', 'import')->load('exportOrder');
 
         return view('invoices.index', compact('invoices'));
     }

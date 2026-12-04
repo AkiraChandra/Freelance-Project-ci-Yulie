@@ -10,7 +10,7 @@ class CustomerController extends Controller
 {
     public function index()
     {
-        $customers = Customer::orderBy('customer_code')->get();
+        $customers = Customer::with('creator')->orderBy('customer_code')->get();
         return view('customers.index', compact('customers'));
     }
 

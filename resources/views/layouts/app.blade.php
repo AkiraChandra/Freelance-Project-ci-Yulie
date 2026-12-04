@@ -15,34 +15,6 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-        <script id="tailwind-config">
-            tailwind.config = {
-                darkMode: "class",
-                theme: {
-                    extend: {
-                        colors: {
-                            "primary": "#00685f",
-                            "primary-container": "#008378",
-                            "secondary": "#006c49",
-                            "tertiary": "#924628",
-                            "surface": "#f8f9ff",
-                            "surface-variant": "#d5e3fc",
-                            "background": "#f8f9ff",
-                            "on-background": "#0d1c2e",
-                            "on-surface": "#0d1c2e",
-                            "on-surface-variant": "#3d4947",
-                            "error": "#ba1a1a",
-                            "on-error": "#ffffff",
-                        },
-                        fontFamily: {
-                            sans: ['Inter', 'Plus Jakarta Sans', 'sans-serif'],
-                            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-                        }
-                    }
-                }
-            }
-        </script>
         <style>
             .material-symbols-outlined {
                 font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;

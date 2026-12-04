@@ -190,7 +190,7 @@
                                         <td class="px-6 py-4">
                                             @php
                                                 $totalExpenses = $assignment->total_expenses;
-                                                $expensesCount = $assignment->expenses->count();
+                                                $expensesCount = $assignment->expenses_count;
                                             @endphp
                                             @if($expensesCount > 0)
                                                 <div class="flex flex-col gap-1">

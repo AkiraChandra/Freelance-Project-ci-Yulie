@@ -69,12 +69,19 @@ class OperationalStaffAssignment extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function exportOrder()
+    {
+        return $this->belongsTo(ExportOrder::class, 'order_id');
+    }
+
+    public function importOrder()
+    {
+        return $this->belongsTo(ImportOrder::class, 'order_id');
+    }
+
     public function getOrderAttribute()
     {
-        if ($this->order_type === 'export') {
-            return ExportOrder::find($this->order_id);
-        }
-        return ImportOrder::find($this->order_id);
+        return $this->order_type === 'export' ? $this->exportOrder : $this->importOrder;
     }
 
     public function expenses()
@@ -84,7 +91,10 @@ class OperationalStaffAssignment extends Model
 
     public function getTotalExpensesAttribute()
     {
+        if (array_key_exists('expenses_sum_amount', $this->attributes)) {
+            return $this->attributes['expenses_sum_amount'] ?? 0;
+        }
+
         return $this->expenses()->sum('amount');
     }
 }
-

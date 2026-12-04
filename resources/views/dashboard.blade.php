@@ -1,19 +1,4 @@
 <x-app-layout>
-    @php
-        $importOngoing = \App\Models\ImportOrder::where('status', 'on going')->count();
-        $importDone    = \App\Models\ImportOrder::where('status', 'done')->count();
-        $exportOngoing = \App\Models\ExportOrder::where('status', 'on going')->count();
-        $exportDone    = \App\Models\ExportOrder::where('status', 'done')->count();
-        $totalOrders   = \App\Models\ImportOrder::count() + \App\Models\ExportOrder::count();
-        $totalCustomers = \App\Models\Customer::count();
-        $totalCompanies = \App\Models\Company::count();
-        $totalVendors   = \App\Models\Vendor::count();
-        $totalInvoices  = \App\Models\Invoice::count();
-        $activeStaff    = \App\Models\OperationalStaff::where('status', 'active')->count();
-        $pendingAssignments = \App\Models\OperationalStaffAssignment::where('status', 1)->count();
-        $acceptedAssignments = \App\Models\OperationalStaffAssignment::where('status', 2)->count();
-    @endphp
-
     @unless(Auth::user()->hasRole('staff'))
     <!-- Full-width hero banner -->
     <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-teal-900 -mt-8 pt-8">

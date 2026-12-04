@@ -4,22 +4,53 @@ namespace App\Http\Controllers;
 
 use App\Models\ExportOrder;
 use App\Models\ImportOrder;
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\OperationalStaff;
+use App\Models\OperationalStaffAssignment;
+use App\Models\Vendor;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __invoke(): View
     {
+        $metrics = $this->metrics();
+
         if (! auth()->user()->hasRole('staff')) {
-            return view('dashboard');
+            return view('dashboard', $metrics);
         }
 
         $recentOrders = $this->recentOrders();
         $upcomingDeadlines = $this->upcomingDeadlines();
 
-        return view('dashboard', compact('recentOrders', 'upcomingDeadlines'));
+        return view('dashboard', $metrics + compact('recentOrders', 'upcomingDeadlines'));
+    }
+
+    private function metrics(): array
+    {
+        $counts = DB::query()
+            ->selectSub(ImportOrder::selectRaw('count(*)'), 'importTotal')
+            ->selectSub(ExportOrder::selectRaw('count(*)'), 'exportTotal')
+            ->selectSub(ImportOrder::where('status', 'on going')->selectRaw('count(*)'), 'importOngoing')
+            ->selectSub(ImportOrder::where('status', 'done')->selectRaw('count(*)'), 'importDone')
+            ->selectSub(ExportOrder::where('status', 'on going')->selectRaw('count(*)'), 'exportOngoing')
+            ->selectSub(ExportOrder::where('status', 'done')->selectRaw('count(*)'), 'exportDone')
+            ->selectSub(Customer::selectRaw('count(*)'), 'totalCustomers')
+            ->selectSub(Vendor::selectRaw('count(*)'), 'totalVendors')
+            ->selectSub(Invoice::selectRaw('count(*)'), 'totalInvoices')
+            ->selectSub(OperationalStaff::where('status', 'active')->selectRaw('count(*)'), 'activeStaff')
+            ->selectSub(OperationalStaffAssignment::where('status', 1)->selectRaw('count(*)'), 'pendingAssignments')
+            ->selectSub(OperationalStaffAssignment::where('status', 2)->selectRaw('count(*)'), 'acceptedAssignments')
+            ->first();
+
+        $metrics = (array) $counts;
+        $metrics['totalOrders'] = $counts->importTotal + $counts->exportTotal;
+
+        return $metrics;
     }
 
     private function recentOrders(): Collection

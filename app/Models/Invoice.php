@@ -93,12 +93,19 @@ class Invoice extends Model
         return $alpha;
     }
 
+    public function importOrder()
+    {
+        return $this->belongsTo(ImportOrder::class, 'order_id')->with('customer');
+    }
+
+    public function exportOrder()
+    {
+        return $this->belongsTo(ExportOrder::class, 'order_id')->with('customer');
+    }
+
     public function getOrderAttribute()
     {
-        if ($this->order_type === 'import') {
-            return ImportOrder::with('customer')->find($this->order_id);
-        }
-        return ExportOrder::with('customer')->find($this->order_id);
+        return $this->order_type === 'import' ? $this->importOrder : $this->exportOrder;
     }
 
     public function sectionSubtotal(int $index): float

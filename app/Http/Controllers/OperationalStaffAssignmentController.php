@@ -12,14 +12,15 @@ class OperationalStaffAssignmentController extends Controller
 {
     public function index()
     {
-        $assignments = OperationalStaffAssignment::with('operationalStaff', 'assignedBy', 'expenses')
+        $assignments = OperationalStaffAssignment::with('operationalStaff', 'assignedBy')
+            ->withCount('expenses')
+            ->withSum('expenses', 'amount')
             ->where('assigned_by', auth()->id())
             ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($assignment) {
-                $assignment->order = $assignment->order;
-                return $assignment;
-            });
+            ->get();
+
+        $assignments->where('order_type', 'export')->load('exportOrder');
+        $assignments->where('order_type', '!=', 'export')->load('importOrder');
 
         return view('staff-assignments.index', compact('assignments'));
     }
