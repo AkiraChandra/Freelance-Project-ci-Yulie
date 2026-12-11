@@ -6,15 +6,18 @@ use App\Models\User;
 use Spatie\Permission\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
 {
+    private const ASSIGNABLE_ROLES = ['staff', 'staff-accounting'];
+
     public function index()
     {
         $pendingUsers = User::where('status', 'pending')->get();
         $approvedUsers = User::with('roleModel')->where('status', 'approved')->get();
         $otherUsers = User::whereNotIn('status', ['pending', 'approved'])->get();
-        $roles = Role::where('name', '!=', 'owner')->get();
+        $roles = Role::whereIn('name', self::ASSIGNABLE_ROLES)->where('guard_name', 'web')->get();
 
         return view('users.manage', compact('pendingUsers', 'approvedUsers', 'otherUsers', 'roles'));
     }
@@ -44,14 +47,15 @@ class UserManagementController extends Controller
 
     public function assignRole(Request $request, $id)
     {
-        $request->validate([
-            'role_id' => 'required|exists:roles,id|not_in:' . Role::where('name', 'owner')->first()?->id,
+        $data = $request->validate([
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')
+                ->whereIn('name', self::ASSIGNABLE_ROLES)->where('guard_name', 'web')],
         ]);
 
         $user = User::findOrFail($id);
         abort_if($user->hasRole('owner'), 403);
 
-        $role = Role::findOrFail($request->role_id);
+        $role = Role::findOrFail($data['role_id']);
         DB::transaction(function () use ($user, $role) {
             $user->update(['role_id' => $role->id]);
             $user->syncRoles([$role]);

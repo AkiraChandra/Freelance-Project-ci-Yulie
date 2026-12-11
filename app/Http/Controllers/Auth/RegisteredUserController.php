@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -68,14 +69,23 @@ class RegisteredUserController extends Controller
     {
         $data = $request->validate(['verification_email' => ['required', 'email', 'max:255']]);
         $email = Str::lower($data['verification_email']);
-        RateLimiter::attempt('registration-verification:'.hash('sha256', $email), 3, function () use ($email, $mailer) {
-            $user = User::whereEmail($email)->where('self_registered', true)->whereNull('email_verified_at')->first();
-            if ($user) {
-                $this->sendVerification($user, $mailer);
-            }
-        }, 900);
+        $user = User::whereEmail($email)->first();
+        if (! $user) {
+            throw ValidationException::withMessages(['verification_email' => 'Alamat email ini belum terdaftar.']);
+        }
 
-        return redirect()->route('login')->with('status', 'Jika akun masih menunggu verifikasi, periksa kotak masuk atau folder Spam.');
+        if (! $user->self_registered || $user->hasVerifiedEmail()) {
+            throw ValidationException::withMessages(['verification_email' => 'Akun ini tidak memerlukan verifikasi email pendaftaran.']);
+        }
+
+        $sent = RateLimiter::attempt('registration-verification:'.hash('sha256', $email), 3,
+            fn () => $this->sendVerification($user, $mailer), 900);
+        if (! $sent) {
+            throw ValidationException::withMessages(['verification_email' => 'Email verifikasi belum terkirim. Silakan coba lagi nanti.']);
+        }
+
+        return redirect()->route('registration.resend.form')
+            ->with('status', 'Email verifikasi telah dikirim. Periksa kotak masuk atau folder Spam.');
     }
 
     private function sendVerification(User $user, EmailService $mailer): bool

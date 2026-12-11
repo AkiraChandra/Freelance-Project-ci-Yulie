@@ -22,10 +22,7 @@ class DashboardController extends Controller
         $metrics = $this->metrics();
 
         if (auth()->user()->hasRole('owner')) {
-            $metrics['employeeActivity'] = User::whereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'staff-accounting']))
-                ->where('status', '!=', 'rejected')
-                ->orderByDesc('last_activity_at')->orderBy('name')->orderBy('id')
-                ->paginate(15, ['id', 'name', 'last_login_at', 'last_activity_at'], 'activity_page');
+            $metrics['employeeActivity'] = $this->employees();
         }
 
         if (! auth()->user()->hasRole('staff')) {
@@ -36,6 +33,21 @@ class DashboardController extends Controller
         $upcomingDeadlines = $this->upcomingDeadlines();
 
         return view('dashboard', $metrics + compact('recentOrders', 'upcomingDeadlines'));
+    }
+
+    public function activity(): \Illuminate\Http\Response
+    {
+        return response()->view('users.activity', ['employees' => $this->employees()])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function employees(): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        return User::whereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'staff-accounting']))
+            ->where('status', '!=', 'rejected')
+            ->orderByDesc('last_activity_at')->orderBy('name')->orderBy('id')
+            ->paginate(15, ['id', 'name', 'last_login_at', 'last_activity_at'], 'activity_page')
+            ->withPath(route('dashboard'));
     }
 
     private function metrics(): array

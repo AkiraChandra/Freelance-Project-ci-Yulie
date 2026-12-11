@@ -50,7 +50,10 @@ class DashboardFeatureTest extends TestCase
         $this->actingAs($owner)->get('/dashboard')->assertOk()->assertSee('Aktivitas Karyawan')
             ->assertSee('Recent Employee')->assertSee('Aktif dalam 30 menit terakhir')
             ->assertSee('Stale Employee')->assertSee('Tidak ada aktivitas terbaru')->assertSee('Belum pernah login');
+        $this->get(route('dashboard.employee-activity'))->assertOk()
+            ->assertSee('Recent Employee')->assertDontSee('<html', false);
         $this->actingAs($recent)->get('/dashboard')->assertOk()->assertDontSee('Aktivitas Karyawan');
+        $this->get(route('dashboard.employee-activity'))->assertForbidden();
     }
 
     private function createTestSchema(): void

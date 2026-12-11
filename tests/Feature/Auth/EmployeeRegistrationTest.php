@@ -42,6 +42,18 @@ class EmployeeRegistrationTest extends TestCase
         $ownerRole = Role::create(['name' => 'owner']);
         $owner = User::factory()->create(['role_id' => $ownerRole->id, 'status' => 'approved']);
         $owner->assignRole($ownerRole);
+        foreach (['manager', 'accountant'] as $name) {
+            $legacyRole = Role::create(['name' => $name]);
+            $this->actingAs($owner)->from('/users/manage')
+                ->post(route('users.assign-role', $employee), ['role_id' => $legacyRole->id])
+                ->assertSessionHasErrors('role_id');
+        }
+        $accountingRole = Role::create(['name' => 'staff-accounting']);
+        $this->post(route('users.assign-role', $employee), ['role_id' => $accountingRole->id])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($employee->fresh()->hasRole('staff-accounting'));
+        $this->post(route('users.assign-role', $employee), ['role_id' => $employee->role_id])
+            ->assertSessionHasNoErrors();
         $this->actingAs($owner)->get('/users/manage')->assertOk()->assertSee('Belum verifikasi email');
         $this->post(route('users.approve', $employee))->assertUnprocessable();
         $this->post('/logout');
@@ -69,6 +81,20 @@ class EmployeeRegistrationTest extends TestCase
     public function test_registration_screen_can_be_rendered(): void
     {
         $this->get('/register')->assertOk();
+    }
+
+    public function test_resend_rejects_an_unregistered_address_without_sending_email(): void
+    {
+        Http::fake();
+        $form = route('registration.resend.form');
+
+        $this->get('/login')->assertOk()->assertSee($form);
+        $this->get($form)->assertOk()->assertSee('Kirim tautan verifikasi');
+        $this->followingRedirects()->from($form)->post(route('registration.resend'), ['verification_email' => 'unknown@example.com'])
+            ->assertOk()
+            ->assertSee('Alamat email ini belum terdaftar.');
+
+        Http::assertNothingSent();
     }
 
     public function test_approved_employee_must_reverify_after_changing_email(): void

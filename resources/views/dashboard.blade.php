@@ -47,7 +47,36 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 {{ Auth::user()->hasRole('staff') ? 'mt-0' : '-mt-6' }} relative z-20 pb-12">
 
         @role('owner')
-            @include('users.activity', ['employees' => $employeeActivity])
+            <div data-activity-url="{{ route('dashboard.employee-activity', ['activity_page' => $employeeActivity->currentPage()]) }}"
+                x-data="{
+                    timer: null,
+                    loading: false,
+                    init() { this.timer = setInterval(() => this.refresh(), 30000) },
+                    destroy() { clearInterval(this.timer) },
+                    async refresh() {
+                        if (document.hidden || this.loading) return
+
+                        this.loading = true
+                        try {
+                            const response = await fetch(this.$el.dataset.activityUrl, { redirect: 'manual' })
+                            if (!response.ok) return
+
+                            const html = await response.text()
+                            if (this.$refs.activity.innerHTML.trim() !== html.trim()) {
+                                this.$refs.activity.innerHTML = html
+                            }
+                        } catch {
+                            // Keep the last rendered table until the next refresh.
+                        } finally {
+                            this.loading = false
+                        }
+                    }
+                }"
+                @visibilitychange.document="refresh()">
+                <div x-ref="activity">
+                    @include('users.activity', ['employees' => $employeeActivity])
+                </div>
+            </div>
             {{-- ===== OWNER DASHBOARD ===== --}}
 
             <!-- Overview Stats Row -->

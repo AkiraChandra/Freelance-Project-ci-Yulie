@@ -33,6 +33,11 @@ Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified', 'check.user.status'])
     ->name('dashboard');
 
+Route::get('/dashboard/employee-activity', [DashboardController::class, 'activity'])
+    ->middleware(['auth', 'verified', 'role:owner', 'check.user.status'])
+    ->withoutMiddleware(\App\Http\Middleware\RecordUserActivity::class)
+    ->name('dashboard.employee-activity');
+
 Route::middleware(['auth', 'check.user.status'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
