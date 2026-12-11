@@ -8,7 +8,6 @@ use App\Services\EmailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
@@ -78,9 +77,7 @@ class RegisteredUserController extends Controller
             throw ValidationException::withMessages(['verification_email' => 'Akun ini tidak memerlukan verifikasi email pendaftaran.']);
         }
 
-        $sent = RateLimiter::attempt('registration-verification:'.hash('sha256', $email), 3,
-            fn () => $this->sendVerification($user, $mailer), 900);
-        if (! $sent) {
+        if (! $this->sendVerification($user, $mailer)) {
             throw ValidationException::withMessages(['verification_email' => 'Email verifikasi belum terkirim. Silakan coba lagi nanti.']);
         }
 

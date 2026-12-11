@@ -19,7 +19,7 @@ Route::middleware('guest')->group(function () {
 
     Route::view('register/resend', 'auth.resend-verification')->name('registration.resend.form');
     Route::post('register/resend', [RegisteredUserController::class, 'resend'])
-        ->middleware('throttle:5,1,registration-resend')->name('registration.resend');
+        ->name('registration.resend');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
                 ->name('login');
