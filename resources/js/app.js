@@ -249,4 +249,39 @@ window.initOrderDraft = ({ formId, storageKey, containerStorageKey }) => {
     }
 };
 
+const employeeActivity = document.querySelector('[data-activity-url]');
+
+if (employeeActivity) {
+    let loading = false;
+
+    const refreshActivity = async () => {
+        if (document.hidden || loading) return;
+
+        loading = true;
+        try {
+            const response = await fetch(employeeActivity.dataset.activityUrl, {
+                cache: 'no-store',
+                redirect: 'error',
+                signal: AbortSignal.timeout(15000),
+            });
+            if (!response.ok) return;
+
+            const html = (await response.text()).trim();
+            if (employeeActivity.innerHTML.trim() !== html) {
+                employeeActivity.innerHTML = html;
+            }
+        } catch {
+            // Keep the last rendered table if the request fails.
+        } finally {
+            loading = false;
+        }
+    };
+
+    window.setInterval(refreshActivity, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', refreshActivity);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) refreshActivity();
+    });
+}
+
 Alpine.start();
