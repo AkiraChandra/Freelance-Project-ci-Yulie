@@ -154,7 +154,7 @@
                     <fieldset>
                         <legend class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">Pilih hak akses peran</legend>
                         <div class="grid grid-cols-3 gap-1 rounded-xl bg-[#e7efff] p-1">
-                            @foreach ([['owner', 'Owner'], ['staff-accounting', 'Accounting'], ['staff', 'Operasional']] as [$value, $label])
+                            @foreach ([['owner', 'Owner'], ['staff-accounting', 'Accounting'], ['staff', 'Staff']] as [$value, $label])
                                 <label class="cursor-pointer">
                                     <input class="peer sr-only" type="radio" name="role" value="{{ $value }}" required {{ old('role', 'owner') === $value ? 'checked' : '' }}>
                                     <span class="flex min-h-10 items-center justify-center rounded-lg px-2 text-center text-xs font-bold text-slate-600 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-teal-600 sm:text-sm">{{ $label }}</span>
