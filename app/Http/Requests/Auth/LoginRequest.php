@@ -44,15 +44,24 @@ class LoginRequest extends FormRequest
 
         $selectedRole = $this->string('role')->toString();
 
+        $blocked = null;
         if (! Auth::attemptWhen(
             $this->only('email', 'password'),
-            fn ($user) => $user->roleModel?->name === $selectedRole && $user->hasRole($selectedRole),
+            function ($user) use ($selectedRole, &$blocked) {
+                if ($user->roleModel?->name !== $selectedRole || ! $user->hasRole($selectedRole)) {
+                    return false;
+                }
+
+                $blocked = $user->registrationBlock();
+
+                return $blocked === null;
+            },
             $this->boolean('remember'),
         )) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => 'Email, kata sandi, atau peran tidak sesuai.',
+                'email' => $blocked ?? 'Email, kata sandi, atau peran tidak sesuai.',
             ]);
         }
 

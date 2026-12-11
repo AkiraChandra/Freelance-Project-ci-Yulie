@@ -4,14 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Providers\RouteServiceProvider;
-use Illuminate\Auth\Events\Registered;
+use App\Services\EmailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -28,7 +30,7 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, EmailService $mailer): RedirectResponse
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -36,16 +38,60 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
+        $user = DB::transaction(function () use ($request) {
+            $role = Role::findByName('staff', 'web');
+            $user = new User($request->only('name', 'email', 'password'));
+            $user->forceFill(['self_registered' => true, 'status' => 'pending', 'role_id' => $role->id])->save();
+            $user->assignRole($role);
 
-        event(new Registered($user));
+            return $user;
+        });
 
-        Auth::login($user);
+        return redirect()->route('login')->with('status', $this->sendVerification($user, $mailer)
+            ? 'Akun berhasil dibuat. Periksa email untuk verifikasi.'
+            : 'Akun berhasil dibuat, tetapi email belum terkirim. Gunakan Kirim ulang email verifikasi.');
+    }
 
-        return redirect(RouteServiceProvider::HOME);
+    public function verify(User $user, string $hash): RedirectResponse
+    {
+        abort_unless($user->self_registered && hash_equals(hash('sha256', $user->email), $hash), 403);
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+        }
+
+        return redirect()->route('login')->with('status', $user->approved_at
+            ? 'Email Anda sudah diverifikasi.'
+            : 'Email berhasil diverifikasi. Akun Anda menunggu persetujuan Owner.');
+    }
+
+    public function resend(Request $request, EmailService $mailer): RedirectResponse
+    {
+        $data = $request->validate(['verification_email' => ['required', 'email', 'max:255']]);
+        $email = Str::lower($data['verification_email']);
+        RateLimiter::attempt('registration-verification:'.hash('sha256', $email), 3, function () use ($email, $mailer) {
+            $user = User::whereEmail($email)->where('self_registered', true)->whereNull('email_verified_at')->first();
+            if ($user) {
+                $this->sendVerification($user, $mailer);
+            }
+        }, 900);
+
+        return redirect()->route('login')->with('status', 'Jika akun masih menunggu verifikasi, periksa kotak masuk atau folder Spam.');
+    }
+
+    private function sendVerification(User $user, EmailService $mailer): bool
+    {
+        $path = URL::temporarySignedRoute('registration.verify', now()->addMinutes(60), [
+            'user' => $user->id,
+            'hash' => hash('sha256', $user->email),
+        ], absolute: false);
+        $url = rtrim(config('app.url'), '/').$path;
+
+        return $mailer->send(
+            $user->email,
+            'Yulie — Verifikasi email Anda',
+            '<p>Verifikasi alamat email untuk melanjutkan pendaftaran akun Yulie.</p><p><a href="'.e($url).'">Verifikasi email</a></p><p>Tautan berlaku 60 menit.</p>',
+            "Verifikasi alamat email akun Yulie Anda:\n$url\n\nTautan berlaku 60 menit.",
+            'registration-verification/'.hash('sha256', $url),
+        );
     }
 }

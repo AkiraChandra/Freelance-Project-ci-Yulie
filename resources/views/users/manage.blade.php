@@ -19,11 +19,24 @@
             </div>
         @endif
 
+        @if ($otherUsers->isNotEmpty())
+            <section class="mb-8 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                <h2 class="text-xl font-bold text-gray-900">Status akun lainnya</h2>
+                <ul class="mt-4 divide-y divide-slate-200">
+                    @foreach ($otherUsers as $user)
+                        <li class="py-2 text-sm text-slate-700">
+                            {{ $user->name }} · {{ $user->email }} · {{ $user->status === 'rejected' ? 'Ditolak' : $user->status }}
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <!-- Pending Users Section -->
         <div class="mb-8">
             <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 p-6">
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-xl font-bold text-gray-900">⏳ User Menunggu Approval ({{ $pendingUsers->count() }})</h2>
+                    <h2 class="text-xl font-bold text-gray-900">Pendaftaran belum selesai ({{ $pendingUsers->count() }})</h2>
                     <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold">{{ $pendingUsers->count() }} Pending</span>
                 </div>
 
@@ -36,6 +49,7 @@
                                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600">Nama</th>
                                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600">Email</th>
                                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600">Terdaftar</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600">Status</th>
                                     <th class="px-6 py-3 text-center text-xs font-semibold text-gray-600">Aksi</th>
                                 </tr>
                             </thead>
@@ -46,14 +60,19 @@
                                         <td class="px-6 py-4 text-sm text-gray-900 font-medium">{{ $user->name }}</td>
                                         <td class="px-6 py-4 text-sm text-gray-600">{{ $user->email }}</td>
                                         <td class="px-6 py-4 text-sm text-gray-600">{{ $user->created_at->format('d M Y') }}</td>
+                                        <td class="px-6 py-4 text-sm text-gray-600">
+                                            {{ $user->self_registered && ! $user->hasVerifiedEmail() ? 'Belum verifikasi email' : 'Menunggu persetujuan Owner' }}
+                                        </td>
                                         <td class="px-6 py-4 text-center">
                                             <div class="flex items-center justify-center space-x-2">
+                                                @if (! $user->self_registered || $user->hasVerifiedEmail())
                                                 <form action="{{ route('users.approve', $user->id) }}" method="POST" class="inline">
                                                     @csrf
                                                     <button type="submit" class="inline-flex items-center px-3 py-1 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 font-semibold text-xs transition">
-                                                        ✓ Approve
+                                                        Setujui
                                                     </button>
                                                 </form>
+                                                @endif
                                                 <form action="{{ route('users.reject', $user->id) }}" method="POST" class="inline">
                                                     @csrf
                                                     <button type="submit" class="inline-flex items-center px-3 py-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 font-semibold text-xs transition">
@@ -82,7 +101,7 @@
         <div class="mb-8">
             <div class="bg-slate-50 rounded-2xl shadow-xl border border-slate-200 p-6">
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-xl font-bold text-gray-900">✓ User Approved ({{ $approvedUsers->count() }})</h2>
+                    <h2 class="text-xl font-bold text-gray-900">Akun disetujui ({{ $approvedUsers->count() }})</h2>
                     <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">{{ $approvedUsers->count() }} Approved</span>
                 </div>
 
@@ -103,9 +122,14 @@
                                     <tr class="border-b border-gray-100 hover:bg-teal-50/50">
                                         <td class="px-6 py-4 text-sm text-gray-900">{{ $key + 1 }}</td>
                                         <td class="px-6 py-4 text-sm text-gray-900 font-medium">{{ $user->name }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $user->email }}</td>
+                                        <td class="px-6 py-4 text-sm text-gray-600">
+                                            {{ $user->email }}
+                                            @if ($user->self_registered && ! $user->hasVerifiedEmail())
+                                                <span class="block text-xs text-amber-800">Belum verifikasi email</span>
+                                            @endif
+                                        </td>
                                         <td class="px-6 py-4 text-sm">
-                                            @if ($user->role_id)
+                                            @if ($user->roleModel)
                                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">
                                                     {{ ucfirst(str_replace('-', ' ', $user->roleModel->name)) }}
                                                 </span>
@@ -114,6 +138,7 @@
                                             @endif
                                         </td>
                                         <td class="px-6 py-4 text-center">
+                                            @unless ($user->hasRole('owner'))
                                             <div class="flex items-center justify-center space-x-2">
                                                 <form action="{{ route('users.assign-role', $user->id) }}" method="POST" class="inline-flex gap-2">
                                                     @csrf
@@ -130,6 +155,7 @@
                                                     </button>
                                                 </form>
                                             </div>
+                                            @endunless
                                         </td>
                                     </tr>
                                 @endforeach

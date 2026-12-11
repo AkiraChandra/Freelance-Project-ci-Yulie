@@ -20,9 +20,11 @@ class CheckUserStatus
             $user = auth()->user();
             
             // Check if user is pending
-            if ($user->status === 'pending') {
+            if ($reason = $user->registrationBlock()) {
                 auth()->logout();
-                return redirect('/login')->with('error', 'Akun Anda belum di-accept oleh Owner. Mohon tunggu.');
+                return redirect('/login')->with('error', $user->self_registered
+                    ? $reason
+                    : 'Akun Anda belum di-accept oleh Owner. Mohon tunggu.');
             }
             
             // Check if user has no role assigned

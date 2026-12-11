@@ -15,7 +15,10 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
                 ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1,registration');
+
+    Route::post('register/resend', [RegisteredUserController::class, 'resend'])
+        ->middleware('throttle:5,1,registration-resend')->name('registration.resend');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
                 ->name('login');
@@ -37,6 +40,9 @@ Route::middleware('guest')->group(function () {
                 ->middleware('throttle:10,1,reset-password')
                 ->name('password.store');
 });
+
+Route::get('register/verify/{user}/{hash}', [RegisteredUserController::class, 'verify'])
+    ->middleware(['signed:relative', 'throttle:10,1,registration-verify'])->name('registration.verify');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)

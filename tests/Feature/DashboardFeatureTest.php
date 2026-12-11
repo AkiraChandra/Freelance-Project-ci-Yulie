@@ -36,6 +36,21 @@ class DashboardFeatureTest extends TestCase
         $this->withoutVite();
         Carbon::setTestNow(Carbon::parse('2026-10-17 12:00:00'));
         $this->createTestSchema();
+        (require database_path('migrations/2026_12_11_000002_add_employee_registration.php'))->up();
+    }
+
+    public function test_only_owner_sees_recent_employee_activity_and_last_login(): void
+    {
+        $owner = $this->userWithRole('owner');
+        $recent = $this->userWithRole('staff');
+        $recent->forceFill(['name' => 'Recent Employee', 'last_login_at' => now(), 'last_activity_at' => now()->subMinutes(29)])->save();
+        $stale = $this->userWithRole('staff');
+        $stale->forceFill(['name' => 'Stale Employee', 'last_activity_at' => now()->subMinutes(31)])->save();
+
+        $this->actingAs($owner)->get('/dashboard')->assertOk()->assertSee('Aktivitas Karyawan')
+            ->assertSee('Recent Employee')->assertSee('Aktif dalam 30 menit terakhir')
+            ->assertSee('Stale Employee')->assertSee('Tidak ada aktivitas terbaru')->assertSee('Belum pernah login');
+        $this->actingAs($recent)->get('/dashboard')->assertOk()->assertDontSee('Aktivitas Karyawan');
     }
 
     private function createTestSchema(): void

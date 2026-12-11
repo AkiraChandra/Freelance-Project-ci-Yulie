@@ -47,6 +47,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 {{ Auth::user()->hasRole('staff') ? 'mt-0' : '-mt-6' }} relative z-20 pb-12">
 
         @role('owner')
+            @include('users.activity', ['employees' => $employeeActivity])
             {{-- ===== OWNER DASHBOARD ===== --}}
 
             <!-- Overview Stats Row -->

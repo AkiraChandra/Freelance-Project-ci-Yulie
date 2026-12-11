@@ -44,8 +44,29 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'self_registered' => 'boolean',
+        'approved_at' => 'datetime',
+        'last_login_at' => 'datetime',
+        'last_activity_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public function registrationBlock(): ?string
+    {
+        if ($this->status === 'rejected') {
+            return 'Akun Anda tidak disetujui.';
+        }
+
+        if ($this->self_registered && ! $this->hasVerifiedEmail()) {
+            return 'Email Anda belum diverifikasi.';
+        }
+
+        if ($this->status === 'pending' || ($this->self_registered && ! $this->approved_at)) {
+            return 'Akun Anda menunggu persetujuan Owner.';
+        }
+
+        return null;
+    }
 
     /**
      * Get the role associated with the user

@@ -4,7 +4,7 @@
             <span class="text-white font-extrabold text-xl">SS</span>
         </div>
         <h2 class="text-2xl font-extrabold text-slate-800 mb-1">Buat Akun Baru</h2>
-        <p class="text-slate-500 text-sm">Daftar untuk mengakses sistem internal</p>
+        <p class="text-slate-500 text-sm">Verifikasi email dan tunggu persetujuan Owner sebelum login.</p>
     </div>
 
     <form method="POST" action="{{ route('register') }}" class="space-y-4">

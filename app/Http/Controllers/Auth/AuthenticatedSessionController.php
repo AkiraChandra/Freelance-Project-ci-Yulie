@@ -27,6 +27,9 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        $now = now();
+        $request->user()->forceFill(['last_login_at' => $now, 'last_activity_at' => $now])->save();
+
         $request->session()->regenerate();
         $request->session()->put('session_version', $request->user()->session_version);
 

@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\OperationalStaff;
 use App\Models\OperationalStaffAssignment;
 use App\Models\Vendor;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,13 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         $metrics = $this->metrics();
+
+        if (auth()->user()->hasRole('owner')) {
+            $metrics['employeeActivity'] = User::whereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'staff-accounting']))
+                ->where('status', '!=', 'rejected')
+                ->orderByDesc('last_activity_at')->orderBy('name')->orderBy('id')
+                ->paginate(15, ['id', 'name', 'last_login_at', 'last_activity_at'], 'activity_page');
+        }
 
         if (! auth()->user()->hasRole('staff')) {
             return view('dashboard', $metrics);

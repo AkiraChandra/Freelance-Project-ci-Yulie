@@ -239,7 +239,7 @@
                             :class="state === 'success' ? '!bg-emerald-600 hover:!bg-emerald-600' : 'bg-gradient-to-r from-[#0c1d3f] via-[#0c1d3f] to-[#006a61]'"
                             class="group mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0c1d3f] via-[#0c1d3f] to-[#006a61] px-6 py-3.5 text-base font-bold tracking-wide text-white shadow-md transition-all hover:shadow-xl hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 active:scale-[0.99] disabled:cursor-wait">
                         <span x-show="state === 'idle'" class="inline-flex items-center justify-center gap-2">
-                            MASUK KE SISTEM <span class="material-symbols-outlined text-xl transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+                            Login <span class="material-symbols-outlined text-xl transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
                         </span>
                         <span x-cloak x-show="state === 'loading'" class="inline-flex items-center justify-center gap-2">
                             <span class="animate-spin text-lg" aria-hidden="true">⟳</span> MEMVERIFIKASI...
@@ -249,6 +249,19 @@
                         </span>
                     </button>
                 </form>
+                <p class="mt-4 text-center">
+                    <a href="{{ route('register') }}" class="text-sm font-semibold text-teal-700 hover:underline">Daftar akun baru</a>
+                </p>
+                <details class="mt-3 text-sm text-slate-600" @if($errors->has('verification_email')) open @endif>
+                    <summary class="cursor-pointer text-center font-semibold text-teal-700">Kirim ulang email verifikasi</summary>
+                    <form method="POST" action="{{ route('registration.resend') }}" class="mt-3 space-y-2">
+                        @csrf
+                        <label for="verification_email">Alamat email akun</label>
+                        <x-text-input id="verification_email" name="verification_email" type="email" class="block w-full" :value="old('verification_email', old('email'))" required />
+                        <x-input-error :messages="$errors->get('verification_email')" />
+                        <x-primary-button>Kirim ulang</x-primary-button>
+                    </form>
+                </details>
             </div>
 
             <footer class="border-t border-slate-100 pt-5 text-center text-sm text-slate-600">
