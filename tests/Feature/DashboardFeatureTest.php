@@ -43,12 +43,12 @@ class DashboardFeatureTest extends TestCase
     {
         $owner = $this->userWithRole('owner');
         $recent = $this->userWithRole('staff');
-        $recent->forceFill(['name' => 'Recent Employee', 'last_login_at' => now(), 'last_activity_at' => now()->subMinutes(29)])->save();
+        $recent->forceFill(['name' => 'Recent Employee', 'last_login_at' => now(), 'last_activity_at' => now()->subMinutes(4)])->save();
         $stale = $this->userWithRole('staff');
-        $stale->forceFill(['name' => 'Stale Employee', 'last_activity_at' => now()->subMinutes(31)])->save();
+        $stale->forceFill(['name' => 'Stale Employee', 'last_activity_at' => now()->subMinutes(6)])->save();
 
         $this->actingAs($owner)->get('/dashboard')->assertOk()->assertSee('Aktivitas Karyawan')
-            ->assertSee('Recent Employee')->assertSee('Aktif dalam 30 menit terakhir')
+            ->assertSee('Recent Employee')->assertSee('Sedang aktif')
             ->assertSee('Stale Employee')->assertSee('Tidak ada aktivitas terbaru')->assertSee('Belum pernah login');
         $this->get(route('dashboard.employee-activity'))->assertOk()
             ->assertSee('Recent Employee')->assertDontSee('<html', false);

@@ -51,7 +51,7 @@
                 x-data="{
                     timer: null,
                     loading: false,
-                    init() { this.timer = setInterval(() => this.refresh(), 30000) },
+                    init() { this.timer = setInterval(() => this.refresh(), 300000) },
                     destroy() { clearInterval(this.timer) },
                     async refresh() {
                         if (document.hidden || this.loading) return
