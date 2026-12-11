@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Log;
 
 class EmailService
 {
-    public function send(string $recipient, string $subject, string $html, string $text, string $key): void
+    public function send(string $recipient, string $subject, string $html, string $text, string $key): bool
     {
         $config = config('services.resend');
 
         if (blank($config['key']) || blank($config['from_email'])) {
             Log::warning('Resend configuration is incomplete.');
-            return;
+            return false;
         }
 
         try {
@@ -36,8 +36,12 @@ class EmailService
             if (! $response->successful()) {
                 Log::warning('Resend rejected email delivery.', ['status' => $response->status()]);
             }
+
+            return $response->successful();
         } catch (ConnectionException) {
             Log::warning('Resend connection failed.');
+
+            return false;
         }
     }
 }

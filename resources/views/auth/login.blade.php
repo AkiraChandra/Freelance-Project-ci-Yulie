@@ -216,7 +216,7 @@
                         <div class="mb-2 flex items-center justify-between gap-3">
                             <label for="password" class="text-sm font-semibold text-slate-800">Kata Sandi</label>
                             @if (Route::has('password.request'))
-                                <a href="{{ route('password.request') }}" class="text-sm font-semibold text-teal-700 hover:underline">Lupa Password?</a>
+                                <a href="{{ route('password.request') }}" class="text-sm font-semibold text-teal-700 hover:underline">Lupa kata sandi?</a>
                             @endif
                         </div>
                         <div class="relative">

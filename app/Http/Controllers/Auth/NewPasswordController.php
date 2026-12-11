@@ -13,6 +13,8 @@ use Illuminate\Validation\Rules;
 
 class NewPasswordController extends Controller
 {
+    private const INVALID_LINK = 'Tautan ini sudah kedaluwarsa, sudah digunakan, atau tidak valid. Minta tautan baru untuk melanjutkan.';
+
     /**
      * Display the password reset view.
      */
@@ -21,8 +23,9 @@ class NewPasswordController extends Controller
         $email = $request->query('email');
         if (! is_string($email) || ! $resets->isValid(Str::lower($email), $request->route('token'))) {
             return redirect()->route('password.request')
-                ->withErrors(['email' => 'Tautan reset tidak berlaku. Silakan minta tautan baru.'])
-                ->header('Referrer-Policy', 'no-referrer');
+                ->withErrors(['reset_link' => self::INVALID_LINK])
+                ->header('Referrer-Policy', 'no-referrer')
+                ->header('Cache-Control', 'no-store, private');
         }
 
         return response()->view('auth.reset-password', ['request' => $request])
@@ -45,11 +48,11 @@ class NewPasswordController extends Controller
 
         $user = $resets->reset(Str::lower($data['email']), $data['token'], $data['password']);
         if (! $user) {
-            return redirect()->route('password.request')->withErrors(['email' => 'Tautan reset tidak berlaku. Silakan minta tautan baru.']);
+            return redirect()->route('password.request')->withErrors(['reset_link' => self::INVALID_LINK]);
         }
 
         event(new PasswordReset($user));
 
-        return redirect()->route('login')->with('status', 'Password berhasil diubah. Silakan masuk kembali.');
+        return redirect()->route('login')->with('status', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru Anda.');
     }
 }

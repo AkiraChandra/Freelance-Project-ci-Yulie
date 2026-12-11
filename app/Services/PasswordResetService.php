@@ -5,23 +5,26 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class PasswordResetService
 {
     public const EXPIRY_MINUTES = 30;
 
-    public function send(string $email, EmailService $mailer): void
+    public const DELIVERY_FAILED = 'passwords.delivery_failed';
+
+    public function send(string $email, EmailService $mailer): string
     {
         $user = User::where('email', $email)->first();
         if (! $user) {
-            return;
+            return Password::INVALID_USER;
         }
 
         $baseUrl = rtrim(config('app.url'), '/');
         if (! str_starts_with($baseUrl, 'https://')) {
             logger()->warning('Password reset requires an HTTPS application URL.');
-            return;
+            return self::DELIVERY_FAILED;
         }
 
         $token = bin2hex(random_bytes(32));
@@ -44,16 +47,20 @@ class PasswordResetService
             return true;
         });
 
-        if ($issued) {
-            $url = $baseUrl.route('password.reset', ['token' => $token, 'email' => $user->email], false);
-            $mailer->send(
-                $user->email,
-                'Atur ulang password Yulie',
-                view('emails.password-reset', ['url' => $url])->render(),
-                "Atur ulang password Yulie dalam 30 menit:\n$url\n\nJika Anda tidak meminta reset, abaikan email ini.",
-                'password-reset/'.hash('sha256', $token),
-            );
+        if (! $issued) {
+            return Password::RESET_THROTTLED;
         }
+
+        $url = $baseUrl.route('password.reset', ['token' => $token, 'email' => $user->email], false);
+        $sent = $mailer->send(
+            $user->email,
+            'Yulie — Atur ulang kata sandi Anda',
+            view('emails.password-reset', ['url' => $url])->render(),
+            "Kami menerima permintaan untuk mengatur ulang kata sandi akun Yulie Anda.\n\nAtur ulang kata sandi:\n$url\n\nTautan berlaku 30 menit sejak dibuat dan hanya bisa digunakan sekali. Jika Anda tidak meminta perubahan ini, abaikan email ini. Kata sandi Anda tetap sama.",
+            'password-reset/'.hash('sha256', $token),
+        );
+
+        return $sent ? Password::RESET_LINK_SENT : self::DELIVERY_FAILED;
     }
 
     public function isValid(string $email, string $token): bool
