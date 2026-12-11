@@ -7,20 +7,21 @@
         <p class="text-slate-500 text-sm">Buat password baru untuk akun Anda.</p>
     </div>
 
-    <form method="POST" action="{{ route('password.store') }}" class="space-y-5">
+    <form method="POST" action="{{ route('password.store') }}" class="space-y-5"
+        x-data="{ submitting: false }" x-on:submit="submitting = true" x-bind:aria-busy="submitting.toString()">
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
         <div>
             <label for="email" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Email</label>
-            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username"
+            <input id="email" type="email" name="email" value="{{ $request->query('email') }}" readonly autocomplete="username"
                 class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition duration-200 text-sm">
             <x-input-error :messages="$errors->get('email')" class="mt-1" />
         </div>
 
         <div>
             <label for="password" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Password Baru</label>
-            <input id="password" type="password" name="password" required autocomplete="new-password"
+            <input id="password" type="password" name="password" required autofocus autocomplete="new-password"
                 class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition duration-200 text-sm">
             <x-input-error :messages="$errors->get('password')" class="mt-1" />
         </div>
@@ -32,8 +33,8 @@
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1" />
         </div>
 
-        <button type="submit" class="w-full bg-gradient-to-r from-slate-800 to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl hover:from-slate-900 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition duration-200 shadow-lg shadow-teal-900/20 text-sm tracking-wide">
-            RESET PASSWORD
+        <button type="submit" x-bind:disabled="submitting" class="w-full bg-gradient-to-r from-slate-800 to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl hover:from-slate-900 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition duration-200 shadow-lg shadow-teal-900/20 text-sm tracking-wide disabled:opacity-60">
+            <span x-text="submitting ? 'MENYIMPAN…' : 'RESET PASSWORD'">RESET PASSWORD</span>
         </button>
     </form>
 </x-guest-layout>

@@ -3,23 +3,31 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\PasswordResetService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
-use Illuminate\View\View;
 
 class NewPasswordController extends Controller
 {
     /**
      * Display the password reset view.
      */
-    public function create(Request $request): View
+    public function create(Request $request, PasswordResetService $resets): Response|RedirectResponse
     {
-        return view('auth.reset-password', ['request' => $request]);
+        $email = $request->query('email');
+        if (! is_string($email) || ! $resets->isValid(Str::lower($email), $request->route('token'))) {
+            return redirect()->route('password.request')
+                ->withErrors(['email' => 'Tautan reset tidak berlaku. Silakan minta tautan baru.'])
+                ->header('Referrer-Policy', 'no-referrer');
+        }
+
+        return response()->view('auth.reset-password', ['request' => $request])
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('Cache-Control', 'no-store, private');
     }
 
     /**
@@ -27,35 +35,21 @@ class NewPasswordController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PasswordResetService $resets): RedirectResponse
     {
-        $request->validate([
-            'token' => ['required'],
-            'email' => ['required', 'email'],
+        $data = $request->validate([
+            'token' => ['required', 'string', 'size:64'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                    'remember_token' => Str::random(60),
-                ])->save();
+        $user = $resets->reset(Str::lower($data['email']), $data['token'], $data['password']);
+        if (! $user) {
+            return redirect()->route('password.request')->withErrors(['email' => 'Tautan reset tidak berlaku. Silakan minta tautan baru.']);
+        }
 
-                event(new PasswordReset($user));
-            }
-        );
+        event(new PasswordReset($user));
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
-        return $status == Password::PASSWORD_RESET
-                    ? redirect()->route('login')->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                            ->withErrors(['email' => __($status)]);
+        return redirect()->route('login')->with('status', 'Password berhasil diubah. Silakan masuk kembali.');
     }
 }

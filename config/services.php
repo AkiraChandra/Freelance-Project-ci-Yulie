@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'resend' => [
+        'key' => env('RESEND_API_KEY'),
+        'from_email' => env('MAIL_FROM_EMAIL'),
+        'from_name' => env('MAIL_FROM_NAME', 'Yulie'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

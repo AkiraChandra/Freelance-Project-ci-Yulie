@@ -28,6 +28,7 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        $request->session()->put('session_version', $request->user()->session_version);
 
         if ($request->wantsJson()) {
             return response()->json([

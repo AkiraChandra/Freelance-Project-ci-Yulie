@@ -10,7 +10,8 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('password.email') }}" class="space-y-5">
+    <form method="POST" action="{{ route('password.email') }}" class="space-y-5"
+        x-data="{ submitting: false }" x-on:submit="submitting = true" x-bind:aria-busy="submitting.toString()">
         @csrf
 
         <!-- Email Address -->
@@ -22,8 +23,8 @@
             <x-input-error :messages="$errors->get('email')" class="mt-1" />
         </div>
 
-        <button type="submit" class="w-full bg-gradient-to-r from-slate-800 to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl hover:from-slate-900 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition duration-200 shadow-lg shadow-teal-900/20 text-sm tracking-wide">
-            KIRIM LINK RESET
+        <button type="submit" x-bind:disabled="submitting" class="w-full bg-gradient-to-r from-slate-800 to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl hover:from-slate-900 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition duration-200 shadow-lg shadow-teal-900/20 text-sm tracking-wide disabled:opacity-60">
+            <span x-text="submitting ? 'MENGIRIM…' : 'KIRIM LINK RESET'">KIRIM LINK RESET</span>
         </button>
 
         <div class="text-center pt-2">
